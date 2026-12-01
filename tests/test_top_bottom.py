@@ -101,3 +101,23 @@ def test_returning_to_an_old_spot_after_a_long_stretch_elsewhere_ramps_up_again(
     # Each jump costs its ramp-up (about two thirds of RAMP_CHARS); without the
     # drain the return would be free and only the first ramp-up would be lost.
     assert total - sequential > 30
+
+
+def _typed_file(n_lines):
+    text = "".join(f"line_{i} = {i}\n" for i in range(n_lines))
+    return [{"type": "edit", "document": "a.py", "timestamp": f"2026-01-01T00:{i // 60:02d}:{i % 60:02d}Z",
+             "offset": i, "oldFragment": "", "newFragment": c} for i, c in enumerate(text)]
+
+
+def test_file_written_in_order_is_high_severity():
+    from recan.session import analyze_events
+    session = analyze_events(_typed_file(40))
+    assert session["top_to_bottom_flagged"] is True
+    assert session["review_severity"] == "HIGH"
+
+
+def test_short_files_are_not_flagged():
+    from recan.session import analyze_events
+    session = analyze_events(_typed_file(3))
+    assert session["top_to_bottom_flagged"] is False
+    assert session["review_severity"] is None

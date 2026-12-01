@@ -21,7 +21,7 @@ Whitespace reformats are ignored.
 
 from dataclasses import dataclass
 
-from recan.session import _is_reformat_edit
+from recan.reformat import is_reformat_edit
 from recan.structure import Entry
 from recan.utils import splice
 
@@ -31,6 +31,10 @@ AUTO_CLOSE_PAIRS = {"()", "[]", "{}", '""', "''", "``"}
 CLOSERS = {pair[0]: pair[1] for pair in AUTO_CLOSE_PAIRS}
 
 MAX_CURSORS = 16
+# A file that scores above this percent is flagged for review (HIGH severity),
+# but only once enough was typed for the score to mean something.
+HIGH_SEVERITY_PERCENT = 80
+MIN_CHARS_FOR_SEVERITY = 200
 # A run's n-th character counts n / RAMP_CHARS, capped at 1.
 RAMP_CHARS = 50
 
@@ -156,7 +160,7 @@ def top_to_bottom_counts(entries: list[Entry]) -> tuple[float, int]:
         offset, old, new = entry["offset"], entry["oldFragment"], entry["newFragment"]
         before, document = document, splice(document, offset, old, new)
 
-        if _is_reformat_edit(entry):
+        if is_reformat_edit(entry):
             # A formatter rewrote existing text: neither written nor skipped.
             for cursor in cursors:
                 _shift(cursor, offset, old, new)
@@ -188,3 +192,9 @@ def top_to_bottom_percent(entries: list[Entry]) -> float | None:
     """Percent of inserted characters written in order; None if nothing was typed."""
     sequential, total = top_to_bottom_counts(entries)
     return 100 * sequential / total if total else None
+
+
+def top_to_bottom_flagged(entries: list[Entry]) -> bool:
+    """Whether the file is written in order enough to flag for review."""
+    sequential, total = top_to_bottom_counts(entries)
+    return total >= MIN_CHARS_FOR_SEVERITY and 100 * sequential / total > HIGH_SEVERITY_PERCENT

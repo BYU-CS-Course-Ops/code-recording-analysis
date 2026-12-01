@@ -6,7 +6,9 @@ from pathlib import Path, PureWindowsPath
 from typing import Sequence
 
 from recan.algorithm import DocumentMatcher, build_matcher
+from recan.reformat import is_reformat_edit
 from recan.replay import validated_events
+from recan.top_bottom import top_to_bottom_flagged
 from recan.structure import (
     Annotation,
     Session,
@@ -198,52 +200,6 @@ def _is_surround_edit(event: dict) -> bool:
     return any(new == opener + old + closer for opener, closer in SURROUND_PAIRS)
 
 
-# A reformat may also carry a few other changes (e.g. a typo fixed in the same edit).
-REFORMAT_MAX_CHAR_CHANGES = 5
-
-
-def _within_edit_distance(a: str, b: str, limit: int) -> bool:
-    """Whether the Levenshtein distance between `a` and `b` is at most `limit`."""
-    while a and b and a[0] == b[0]:
-        a, b = a[1:], b[1:]
-    while a and b and a[-1] == b[-1]:
-        a, b = a[:-1], b[:-1]
-    if abs(len(a) - len(b)) > limit:
-        return False
-    # Banded DP: only cells within `limit` of the diagonal can stay within the limit.
-    previous = {j: j for j in range(min(len(b), limit) + 1)}
-    for i in range(1, len(a) + 1):
-        current = {}
-        for j in range(max(0, i - limit), min(len(b), i + limit) + 1):
-            if j == 0:
-                current[j] = i
-                continue
-            current[j] = min(
-                previous.get(j - 1, limit + 1) + (a[i - 1] != b[j - 1]),
-                previous.get(j, limit + 1) + 1,
-                current.get(j - 1, limit + 1) + 1,
-            )
-        previous = current
-    return previous.get(len(b), limit + 1) <= limit
-
-
-def _is_reformat_edit(event: dict) -> bool:
-    """
-    Whether an edit only reformatted text that was already there.
-
-    A formatter (e.g. Ctrl+Shift+L) rewrites a region with different indentation
-    and spacing: the old and new fragments are the same once all whitespace is
-    removed. A few other characters may differ (REFORMAT_MAX_CHAR_CHANGES), since a
-    reformat is often combined with a small fix.
-    """
-    old = event.get("oldFragment", "")
-    new = event.get("newFragment", "")
-    if not old.strip() or old == new:
-        return False
-    old_compact, new_compact = "".join(old.split()), "".join(new.split())
-    return _within_edit_distance(old_compact, new_compact, REFORMAT_MAX_CHAR_CHANGES)
-
-
 def _is_ide_action(event: dict) -> bool:
     """
     Heuristic for "this edit looks like an IDE auto-completion or refactor."
@@ -265,7 +221,7 @@ def _is_ide_action(event: dict) -> bool:
     if _is_surround_edit(event):
         return True
 
-    if _is_reformat_edit(event):
+    if is_reformat_edit(event):
         return True
 
     if CREATE_FUNCTION_PATTERN.fullmatch(fragment):
@@ -678,11 +634,15 @@ def annotation_counts(session: Session) -> dict[str, int]:
     return counts
 
 
+def max_severity(severities: Sequence[str | None]) -> str | None:
+    """Return the highest review severity in `severities`, ignoring None."""
+    rank = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}
+    return max((s for s in severities if s), key=rank.get, default=None)
+
+
 def max_review_severity(annotations: Sequence[Annotation]) -> str | None:
     """Return the highest review severity present in annotations."""
-    rank = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}
-    return max((a["review_severity"] for a in annotations if a["review_severity"]),
-               key=rank.get, default=None)
+    return max_severity([a["review_severity"] for a in annotations])
 
 
 def _build_session(state: _SessionState) -> Session:
@@ -695,6 +655,9 @@ def _build_session(state: _SessionState) -> Session:
         total_time = 0.0
 
     review_severity = max_review_severity(state.annotations)
+    flagged = top_to_bottom_flagged(state.entries)
+    if flagged:
+        review_severity = "HIGH"
 
     return {
         "document": state.document_name,
@@ -711,6 +674,7 @@ def _build_session(state: _SessionState) -> Session:
         "total_deleted_chars": state.total_deleted_chars,
         "starts_with_starter_code": state.starts_with_starter_code,
         "review_severity": review_severity,
+        "top_to_bottom_flagged": flagged,
         "entries": state.entries,
         "annotations": sorted(state.annotations, key=lambda a: a["timestamp"]),
         "snapshots": state.snapshots,
