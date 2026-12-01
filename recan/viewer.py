@@ -4,7 +4,8 @@ from pathlib import Path
 import jinja2
 
 from recan.structure import Session
-from recan.session import annotation_counts, max_review_severity
+from recan.session import annotation_counts, max_review_severity, max_severity
+from recan.top_bottom import top_to_bottom_counts
 from recan.utils import to_utc_iso8601
 
 _PLAYER_DIR = Path(__file__).resolve().parent / "player"
@@ -20,6 +21,7 @@ def _json_annotation(annotation):
 
 def _to_session_bundle(session: Session) -> dict:
     """Project one Session into the player's session data."""
+    sequential, total = top_to_bottom_counts(session["entries"])
     return {
         "document": session["document"],
         "language": session["language"],
@@ -30,6 +32,9 @@ def _to_session_bundle(session: Session) -> dict:
         "entries": session["entries"],
         "annotations": [_json_annotation(a) for a in session["annotations"]],
         "snapshots": session["snapshots"],
+        "top_to_bottom_flagged": session.get("top_to_bottom_flagged", False),
+        "top_to_bottom_chars": sequential,
+        "inserted_chars": total,
     }
 
 
@@ -47,8 +52,9 @@ def _to_player_bundle(sessions) -> dict:
     return {
         "sessions": [_to_session_bundle(s) for s in source],
         "annotation_counts": counts,
-        "review_severity": max_review_severity(
-            [a for s in source for a in s["annotations"]]),
+        "review_severity": max_severity(
+            [max_review_severity(s["annotations"]) for s in source]
+            + ["HIGH" if s.get("top_to_bottom_flagged") else None for s in source]),
     }
 
 

@@ -6,7 +6,9 @@ from pathlib import Path, PureWindowsPath
 from typing import Sequence
 
 from recan.algorithm import DocumentMatcher, build_matcher
+from recan.reformat import is_reformat_edit
 from recan.replay import validated_events
+from recan.top_bottom import top_to_bottom_flagged
 from recan.structure import (
     Annotation,
     Session,
@@ -203,6 +205,7 @@ def _is_ide_action(event: dict) -> bool:
     Heuristic for "this edit looks like an IDE auto-completion or refactor."
 
     Checks:
+        - Does the event only change whitespace in existing text (a reformat)?
         - Does the event wrap selected text in quotes or brackets?
         - Does the event contain a fragment that looks like PyCharm's "create function" action?
         - Does the event contain a fragment that looks like PyCharm's main block generation when tab completing "if __name__ == "__main__""?
@@ -216,6 +219,9 @@ def _is_ide_action(event: dict) -> bool:
         return True
 
     if _is_surround_edit(event):
+        return True
+
+    if is_reformat_edit(event):
         return True
 
     if CREATE_FUNCTION_PATTERN.fullmatch(fragment):
@@ -628,11 +634,15 @@ def annotation_counts(session: Session) -> dict[str, int]:
     return counts
 
 
+def max_severity(severities: Sequence[str | None]) -> str | None:
+    """Return the highest review severity in `severities`, ignoring None."""
+    rank = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}
+    return max((s for s in severities if s), key=rank.get, default=None)
+
+
 def max_review_severity(annotations: Sequence[Annotation]) -> str | None:
     """Return the highest review severity present in annotations."""
-    rank = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}
-    return max((a["review_severity"] for a in annotations if a["review_severity"]),
-               key=rank.get, default=None)
+    return max_severity([a["review_severity"] for a in annotations])
 
 
 def _build_session(state: _SessionState) -> Session:
@@ -645,6 +655,9 @@ def _build_session(state: _SessionState) -> Session:
         total_time = 0.0
 
     review_severity = max_review_severity(state.annotations)
+    flagged = top_to_bottom_flagged(state.entries)
+    if flagged:
+        review_severity = "HIGH"
 
     return {
         "document": state.document_name,
@@ -661,6 +674,7 @@ def _build_session(state: _SessionState) -> Session:
         "total_deleted_chars": state.total_deleted_chars,
         "starts_with_starter_code": state.starts_with_starter_code,
         "review_severity": review_severity,
+        "top_to_bottom_flagged": flagged,
         "entries": state.entries,
         "annotations": sorted(state.annotations, key=lambda a: a["timestamp"]),
         "snapshots": state.snapshots,

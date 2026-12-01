@@ -125,6 +125,7 @@ class Session(TypedDict):
     total_deleted_chars: int
     starts_with_starter_code: bool | None
     review_severity: ReviewSeverity | None
+    top_to_bottom_flagged: bool
     entries: list[Entry]
     annotations: list[Annotation]
     snapshots: list[Snapshot]

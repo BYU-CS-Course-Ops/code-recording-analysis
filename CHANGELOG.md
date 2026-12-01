@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.28
+
+- The player shows a "Top to bottom" percentage next to the edit and paste stats: how much of a file was written in order, as if copied from another screen. Typing continues from cursors (the end of each in-order run); edits elsewhere start a new cursor, and a run earns full weight only after about 50 characters, so jumping back to fix or rename something barely counts. A cursor's trust drains as text is typed elsewhere. Reformats are ignored.
+- Files over 80% top to bottom (with at least 200 characters inserted) are rated HIGH severity.
+- Whitespace-only reformats (e.g. Ctrl+Shift+L), allowing up to 5 other character changes, are IDE actions, not unapproved pastes.
+
 ## 0.2.27
 
 - Approved pastes are matched loosely as a second chance: line markers (`#`, Markdown headings, list numbers and bullets), bold and code marks and typographic quotes are ignored, and line wraps and runs of whitespace don't matter. A paste of instructions copied from the rendered page now matches the Markdown source. Code is not made whitespace-insensitive (`x=1` still differs from `x = 1`).

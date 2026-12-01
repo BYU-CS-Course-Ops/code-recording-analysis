@@ -80,6 +80,7 @@ def test_severity_and_reporting_counts_are_python_derived():
     assert set(session_bundle) == {
         "document", "language", "start_time", "end_time", "total_time",
         "total_edits", "entries", "annotations", "snapshots",
+        "top_to_bottom_chars", "inserted_chars", "top_to_bottom_flagged",
     }
     assert not {"total_unapproved_pastes", "total_approved_pastes",
                  "total_internal_pastes", "total_ide_actions",
