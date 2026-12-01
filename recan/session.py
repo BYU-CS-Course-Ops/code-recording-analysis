@@ -198,11 +198,58 @@ def _is_surround_edit(event: dict) -> bool:
     return any(new == opener + old + closer for opener, closer in SURROUND_PAIRS)
 
 
+# A reformat may also carry a few other changes (e.g. a typo fixed in the same edit).
+REFORMAT_MAX_CHAR_CHANGES = 5
+
+
+def _within_edit_distance(a: str, b: str, limit: int) -> bool:
+    """Whether the Levenshtein distance between `a` and `b` is at most `limit`."""
+    while a and b and a[0] == b[0]:
+        a, b = a[1:], b[1:]
+    while a and b and a[-1] == b[-1]:
+        a, b = a[:-1], b[:-1]
+    if abs(len(a) - len(b)) > limit:
+        return False
+    # Banded DP: only cells within `limit` of the diagonal can stay within the limit.
+    previous = {j: j for j in range(min(len(b), limit) + 1)}
+    for i in range(1, len(a) + 1):
+        current = {}
+        for j in range(max(0, i - limit), min(len(b), i + limit) + 1):
+            if j == 0:
+                current[j] = i
+                continue
+            current[j] = min(
+                previous.get(j - 1, limit + 1) + (a[i - 1] != b[j - 1]),
+                previous.get(j, limit + 1) + 1,
+                current.get(j - 1, limit + 1) + 1,
+            )
+        previous = current
+    return previous.get(len(b), limit + 1) <= limit
+
+
+def _is_reformat_edit(event: dict) -> bool:
+    """
+    Whether an edit only reformatted text that was already there.
+
+    A formatter (e.g. Ctrl+Shift+L) rewrites a region with different indentation
+    and spacing: the old and new fragments are the same once all whitespace is
+    removed. A few other characters may differ (REFORMAT_MAX_CHAR_CHANGES), since a
+    reformat is often combined with a small fix.
+    """
+    old = event.get("oldFragment", "")
+    new = event.get("newFragment", "")
+    if not old.strip() or old == new:
+        return False
+    old_compact, new_compact = "".join(old.split()), "".join(new.split())
+    return _within_edit_distance(old_compact, new_compact, REFORMAT_MAX_CHAR_CHANGES)
+
+
 def _is_ide_action(event: dict) -> bool:
     """
     Heuristic for "this edit looks like an IDE auto-completion or refactor."
 
     Checks:
+        - Does the event only change whitespace in existing text (a reformat)?
         - Does the event wrap selected text in quotes or brackets?
         - Does the event contain a fragment that looks like PyCharm's "create function" action?
         - Does the event contain a fragment that looks like PyCharm's main block generation when tab completing "if __name__ == "__main__""?
@@ -216,6 +263,9 @@ def _is_ide_action(event: dict) -> bool:
         return True
 
     if _is_surround_edit(event):
+        return True
+
+    if _is_reformat_edit(event):
         return True
 
     if CREATE_FUNCTION_PATTERN.fullmatch(fragment):
