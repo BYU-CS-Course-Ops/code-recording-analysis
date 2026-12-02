@@ -110,7 +110,7 @@ function mergedIdleIntervals() {
 }
 
 const idleIntervals = mergedIdleIntervals();
-const isSkippingIdle = () => $("skip-idle").checked;
+const isSkippingIdle = () => !$("show-idle").checked;
 
 function visualOffset(recordedMs) {
   if (!isSkippingIdle()) return Math.max(0, recordedMs - startMs);
@@ -521,7 +521,7 @@ function renderStats() {
 function bindControls() {
   $("play-btn").onclick = () => setPlaying(!state.playing);
   $("speed").onchange = event => { state.speed = Number(event.target.value); };
-  $("skip-idle").onchange = () => {
+  $("show-idle").onchange = () => {
     if (isSkippingIdle()) seekTime(state.positionMs);
     renderTimeline();
   };
