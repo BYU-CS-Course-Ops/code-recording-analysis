@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.29
+
+- Build releases with Python 3.12 to match the project's Python requirement.
+
 ## 0.2.28
 
 - Skip idle periods by default in the viewer. Check "Show idle" to include them in playback.

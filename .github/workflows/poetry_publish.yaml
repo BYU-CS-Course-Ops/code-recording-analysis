@@ -10,6 +10,7 @@ jobs:
     with:
       pypi_package: "byu-recan"
       publisher: "poetry"
+      python_version: "3.12"
       project_name: "BYU-Recan"
       version_source: "file"
       version_path: "recan/VERSION"
