@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.28
+
+- Skip idle periods by default in the viewer. Check "Show idle" to include them in playback.
+
 ## 0.2.27
 
 - Approved pastes are matched loosely as a second chance: line markers (`#`, Markdown headings, list numbers and bullets), bold and code marks and typographic quotes are ignored, and line wraps and runs of whitespace don't matter. A paste of instructions copied from the rendered page now matches the Markdown source. Code is not made whitespace-insensitive (`x=1` still differs from `x = 1`).
