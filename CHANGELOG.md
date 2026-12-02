@@ -2,9 +2,8 @@
 
 ## 0.2.28
 
-- The player shows a "Top to bottom" percentage next to the edit and paste stats: how much of a file was written in order, as if copied from another screen. Typing continues from cursors (the end of each in-order run); edits elsewhere start a new cursor, and a run earns full weight only after about 50 characters, so jumping back to fix or rename something barely counts. A cursor's trust drains as text is typed elsewhere. Reformats are ignored.
-- Files over 80% top to bottom (with at least 200 characters inserted) are rated HIGH severity.
-- Whitespace-only reformats (e.g. Ctrl+Shift+L), allowing up to 5 other character changes, are IDE actions, not unapproved pastes.
+- The player shows a "Top to bottom" percentage next to the edit and paste stats: how much of a file was written in order, as if copied from another screen. Each surviving character gets the order it was typed in, and the score is the largest group of characters whose typing order matches their position in the file. Typos that were deleted and retyped don't matter; writing blocks out of order (bottom-up, or `main` first and the rest above it) lowers the score. Starter code and recovered snapshots are left out.
+- Files over 80% top to bottom (with at least 200 characters) are rated HIGH severity.
 
 ## 0.2.27
 

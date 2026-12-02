@@ -235,14 +235,14 @@ function renderSummary() {
   $("sum-unapproved-pastes").textContent = counts.unapproved_paste;
   $("sum-unfocused").textContent = counts.unfocused;
   $("sum-idle").textContent = counts.idle_gap;
-  const inserted = sessions.reduce((total, session) => total + session.inserted_chars, 0);
+  const typed = sessions.reduce((total, session) => total + session.final_chars, 0);
   const sequential = sessions.reduce((total, session) => total + session.top_to_bottom_chars, 0);
-  $("sum-top-bottom").textContent = inserted ? `${Math.round(100 * sequential / inserted)}%` : "n/a";
+  $("sum-top-bottom").textContent = typed ? `${Math.round(100 * sequential / typed)}%` : "n/a";
   $("sum-top-bottom").style.color = sessions.some(session => session.top_to_bottom_flagged)
     ? "var(--unapproved)" : "";
-  $("sum-top-bottom-chip").title = inserted
-    ? `${Math.round(100 * sequential / inserted)}% of this file was written top to bottom`
-    : "No inserted characters";
+  $("sum-top-bottom-chip").title = typed
+    ? `${Math.round(100 * sequential / typed)}% of this file was written top to bottom`
+    : "No typed characters";
 }
 
 function annotationLabel(annotation) {

@@ -34,7 +34,7 @@ def _to_session_bundle(session: Session) -> dict:
         "snapshots": session["snapshots"],
         "top_to_bottom_flagged": session.get("top_to_bottom_flagged", False),
         "top_to_bottom_chars": sequential,
-        "inserted_chars": total,
+        "final_chars": total,
     }
 
 

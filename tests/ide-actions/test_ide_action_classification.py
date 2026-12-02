@@ -129,34 +129,3 @@ def test_surround_lookalikes_are_still_pastes(old, new):
     wrap = edit(new, old=old, offset=9, timestamp="2026-01-01T00:01:00Z")
     session = analyze_events([*typed, wrap])
     assert [a["kind"] for a in _paste_annotations(session)] == ["unapproved_paste"]
-
-
-def test_whitespace_only_reformat_is_an_ide_action():
-    old = "for i in range(3):\n  print(i)\n"
-    new = "for i in range(3):\n    print(i)\n"
-    session = analyze_events([
-        edit(old),
-        edit(new, old=old, timestamp="2026-01-01T00:00:05Z"),
-    ])
-    assert session["annotations"][-1]["kind"] == "ide_action"
-    assert session["total_pasted_chars"] == len(old)
-
-
-def test_reformat_with_a_small_typo_fix_is_an_ide_action():
-    old = "for i in range(len(names)):\n  print(names[i], ages[i])\n"
-    new = "for i in range(len(namess)):\n    print(names[i], ages[i])\n"
-    session = analyze_events([
-        edit(old),
-        edit(new, old=old, timestamp="2026-01-01T00:00:05Z"),
-    ])
-    assert session["annotations"][-1]["kind"] == "ide_action"
-
-
-def test_large_change_alongside_whitespace_is_still_a_paste():
-    old = "x = foo(1)\ny = 2\n"
-    new = "total = compute_everything(alpha, beta)\n"
-    session = analyze_events([
-        edit(old),
-        edit(new, old=old, timestamp="2026-01-01T00:00:05Z"),
-    ])
-    assert session["annotations"][-1]["kind"] == "unapproved_paste"

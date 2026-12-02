@@ -6,7 +6,6 @@ from pathlib import Path, PureWindowsPath
 from typing import Sequence
 
 from recan.algorithm import DocumentMatcher, build_matcher
-from recan.reformat import is_reformat_edit
 from recan.replay import validated_events
 from recan.top_bottom import top_to_bottom_flagged
 from recan.structure import (
@@ -205,7 +204,6 @@ def _is_ide_action(event: dict) -> bool:
     Heuristic for "this edit looks like an IDE auto-completion or refactor."
 
     Checks:
-        - Does the event only change whitespace in existing text (a reformat)?
         - Does the event wrap selected text in quotes or brackets?
         - Does the event contain a fragment that looks like PyCharm's "create function" action?
         - Does the event contain a fragment that looks like PyCharm's main block generation when tab completing "if __name__ == "__main__""?
@@ -219,9 +217,6 @@ def _is_ide_action(event: dict) -> bool:
         return True
 
     if _is_surround_edit(event):
-        return True
-
-    if is_reformat_edit(event):
         return True
 
     if CREATE_FUNCTION_PATTERN.fullmatch(fragment):
