@@ -314,7 +314,7 @@ input { accent-color: var(--accent); }
 .play-btn svg { width: 16px; height: 16px; fill: currentColor; }
 .speed { padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); }
 .speed option { color: var(--fg); background: var(--panel); }
-.skip-idle { display: inline-flex; gap: 6px; }
+.show-idle { display: inline-flex; gap: 6px; }
 .time { font: 12px monospace; }
 .kbd { padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; font: 10px monospace; }
 
